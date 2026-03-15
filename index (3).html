@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff Manager — Desi Rich Kid</title>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#040d06;--surface:#071209;--surface2:#0c1e10;--surface3:#102916;
+  --border:#1a3d22;--border2:#245030;
+  --accent:#22c55e;--accent2:#4ade80;--accent3:#86efac;
+  --accent-dim:rgba(34,197,94,0.12);--accent-glow:rgba(34,197,94,0.25);
+  --text:#e8f5ec;--muted:#5a8a66;
+  --danger:#f87171;--warn:#fbbf24;--info:#60a5fa;--purple:#a78bfa;
+  --glow:0 0 30px rgba(34,197,94,0.15);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'League Spartan',sans-serif;min-height:100vh;overflow-x:hidden;cursor:none;}
+#cursor{position:fixed;width:12px;height:12px;background:var(--accent);border-radius:50%;pointer-events:none;z-index:99999;transform:translate(-50%,-50%);box-shadow:0 0 20px var(--accent),0 0 40px rgba(34,197,94,0.3);mix-blend-mode:screen;transition:width .2s,height .2s;}
+#cursor-ring{position:fixed;width:38px;height:38px;border:1.5px solid rgba(34,197,94,0.45);border-radius:50%;pointer-events:none;z-index:99998;transform:translate(-50%,-50%);}
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+header,.tabs,.page,.modal-overlay{position:relative;z-index:10;}
+
+/* HEADER */
+header{padding:18px 44px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(4,13,6,0.92);backdrop-filter:blur(18px);position:sticky;top:0;z-index:100;}
+.logo-wrap{display:flex;flex-direction:column;}
+.logo{font-size:1.4rem;font-weight:900;letter-spacing:-0.03em;color:var(--accent2);display:flex;align-items:center;gap:10px;line-height:1;text-transform:uppercase;}
+.logo-icon{width:30px;height:30px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.95rem;animation:pulseglow 2.5s infinite;flex-shrink:0;color:#040d06;}
+@keyframes pulseglow{0%,100%{box-shadow:0 0 10px var(--accent);}50%{box-shadow:0 0 28px var(--accent),0 0 52px rgba(34,197,94,0.3);}}
+.logo-tagline{font-size:.64rem;font-weight:600;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-top:3px;padding-left:40px;}
+.header-actions{display:flex;gap:9px;}
+
+/* TABS */
+.tabs{display:flex;gap:2px;padding:0 44px;border-bottom:1px solid var(--border);background:rgba(4,13,6,0.75);backdrop-filter:blur(10px);overflow-x:auto;}
+.tab{padding:12px 22px;cursor:none;font-family:'League Spartan',sans-serif;font-weight:700;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab:hover:not(.active){color:var(--accent3);}
+
+/* PAGES */
+.page{display:none;padding:32px 44px;}
+.page.active{display:block;animation:pageIn .3s ease;}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* BUTTONS */
+.btn{padding:9px 20px;border-radius:8px;border:none;cursor:none;font-family:'League Spartan',sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;transition:all .2s;display:inline-flex;align-items:center;gap:7px;}
+.btn-primary{background:var(--accent);color:#040d06;}
+.btn-primary:hover{box-shadow:0 0 24px var(--accent-glow),0 4px 14px rgba(34,197,94,.3);transform:translateY(-1px);}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{background:transparent;border:1px solid rgba(248,113,113,.3);color:var(--danger);}
+.btn-danger:hover{background:rgba(248,113,113,.1);}
+.btn-warn{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3);color:var(--warn);}
+.btn-wa{background:#25D366;color:#fff;}
+.btn-wa:hover{background:#1ebe5d;}
+.btn-sm{padding:6px 14px;font-size:.7rem;}
+
+/* SECTION HEADER */
+.section-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:14px;}
+.section-title{font-size:1.85rem;font-weight:900;letter-spacing:-0.03em;text-transform:uppercase;line-height:1;}
+.section-title span{color:var(--accent);}
+.section-sub{font-size:.75rem;color:var(--muted);margin-top:5px;font-weight:500;letter-spacing:.05em;}
+
+/* STATS BAR */
+.stats-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-bottom:24px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:var(--glow);}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.6;}
+.stat-value{font-size:1.75rem;font-weight:900;letter-spacing:-0.03em;color:var(--accent2);line-height:1;margin-bottom:4px;}
+.stat-label{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:700;}
+
+/* STAFF GRID */
+.staff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:15px;}
+.staff-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s,border-color .2s;animation:cardIn .35s ease backwards;}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.staff-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at top left,rgba(34,197,94,0.05),transparent 60%);pointer-events:none;}
+.staff-card:hover{transform:translateY(-4px);box-shadow:0 16px 48px rgba(0,0,0,.5),0 0 0 1px var(--border2);border-color:var(--border2);}
+.card-stripe{position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));}
+.card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+.staff-avatar{width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:900;color:#040d06;flex-shrink:0;box-shadow:0 4px 16px rgba(34,197,94,.3);}
+.staff-name{font-size:1rem;font-weight:800;letter-spacing:-0.01em;margin-bottom:3px;}
+.staff-role{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:600;}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;}
+.tag-active{background:rgba(74,222,128,.1);color:var(--accent2);border:1px solid rgba(74,222,128,.22);}
+.tag-leave{background:rgba(251,191,36,.1);color:var(--warn);border:1px solid rgba(251,191,36,.2);}
+.tag-extended{background:rgba(248,113,113,.1);color:var(--danger);border:1px solid rgba(248,113,113,.2);}
+.card-info{display:flex;flex-direction:column;gap:8px;}
+.info-row{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;}
+.info-label{color:var(--muted);font-weight:600;}
+.info-value{font-weight:700;}
+.card-actions{display:flex;gap:8px;margin-top:14px;}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+label{font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;}
+input,select,textarea{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 13px;color:var(--text);font-family:'League Spartan',sans-serif;font-size:.86rem;font-weight:500;transition:border-color .2s,box-shadow .2s;outline:none;width:100%;}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,197,94,.1);}
+input::placeholder,textarea::placeholder{color:var(--muted);}
+select option{background:var(--surface2);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.84);backdrop-filter:blur(8px);z-index:200;display:none;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:28px;width:min(600px,100%);max-height:92vh;overflow-y:auto;animation:modalIn .25s cubic-bezier(.23,1,.32,1);scrollbar-width:thin;scrollbar-color:var(--border) transparent;position:relative;}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));border-radius:20px 20px 0 0;}
+@keyframes modalIn{from{opacity:0;transform:scale(.94) translateY(12px)}to{opacity:1;transform:none}}
+.modal-title{font-size:1.2rem;font-weight:900;letter-spacing:-0.02em;text-transform:uppercase;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;}
+.modal-close{background:var(--surface2);border:1px solid var(--border);color:var(--muted);cursor:none;width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;transition:all .15s;font-family:sans-serif;}
+.modal-close:hover{color:var(--text);border-color:var(--border2);}
+
+/* PAYROLL */
+.payroll-controls{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 22px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:22px;}
+.payroll-table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:auto;}
+table{width:100%;border-collapse:collapse;min-width:1020px;}
+thead tr{background:var(--surface2);}
+th{padding:11px 15px;text-align:left;font-size:.63rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:800;white-space:nowrap;}
+tbody tr{border-top:1px solid var(--border);transition:background .15s;}
+tbody tr:hover{background:rgba(34,197,94,.03);}
+td{padding:11px 15px;font-size:.81rem;font-weight:500;vertical-align:middle;}
+td.amount{font-weight:800;font-size:.85rem;}
+td.amount.positive{color:var(--accent2);}
+td.amount.bonus{color:var(--warn);}
+td.amount.deduct{color:var(--danger);}
+tfoot tr{background:var(--surface2);border-top:2px solid var(--border2);}
+tfoot td{font-weight:900;font-size:.9rem;padding:14px 15px;}
+
+/* ATTENDANCE */
+.attendance-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(295px,1fr));gap:15px;}
+.attend-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;animation:cardIn .3s ease;transition:border-color .2s;}
+.attend-card:hover{border-color:var(--border2);}
+.attend-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;}
+.attend-name{font-size:.9rem;font-weight:800;text-transform:uppercase;letter-spacing:.02em;}
+.day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:11px;}
+.day-btn{aspect-ratio:unset;min-height:60px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'League Spartan',sans-serif;font-size:.67rem;font-weight:700;cursor:none;transition:all .15s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;overflow:hidden;padding:3px 2px;width:100%;}
+.day-btn .d-name{font-size:.46rem;font-weight:700;letter-spacing:.02em;opacity:.8;}
+.day-btn .d-num{font-size:.72rem;font-weight:800;line-height:1;}
+.day-btn .d-in{font-size:.42rem;font-weight:700;line-height:1.1;opacity:.9;}
+.day-btn .d-out{font-size:.42rem;font-weight:700;line-height:1.1;opacity:.9;}
+.day-btn.present{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.35);color:var(--accent2);}
+.day-btn.absent{background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.3);color:var(--danger);}
+.day-btn.holiday{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.25);color:var(--warn);}
+.day-btn.holiday-unused{background:rgba(96,165,250,.1);border-color:rgba(96,165,250,.25);color:var(--info);}
+.day-btn.late .d-in,.day-btn.late .d-out{color:var(--danger);}
+.day-btn.overtime .d-out{color:var(--accent);}
+.day-btn:hover{transform:scale(1.08);z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.4);}
+.day-btn::after{content:'';position:absolute;top:2px;right:2px;width:3px;height:3px;border-radius:50%;background:var(--accent);opacity:0;transition:opacity .15s;}
+.day-btn:hover::after{opacity:.8;}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:.68rem;color:var(--muted);margin-bottom:18px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-weight:600;}
+.legend-dot{width:9px;height:9px;border-radius:3px;}
+.rule-callout{background:rgba(34,197,94,.05);border:1px solid rgba(34,197,94,.15);border-radius:12px;padding:12px 16px;font-size:.77rem;color:var(--accent3);margin-bottom:18px;line-height:1.8;font-weight:500;}
+.attend-summary{display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:.76rem;padding-top:10px;border-top:1px solid var(--border);}
+.sum-item{display:flex;flex-direction:column;gap:1px;}
+.sum-label{font-size:.61rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;}
+.sum-val{font-weight:800;font-size:.83rem;}
+
+/* TIMING MODAL */
+.time-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:16px;}
+.timing-calc{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:13px;margin-bottom:14px;font-size:.78rem;}
+.tc-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);}
+.tc-row:last-child{border:none;font-weight:800;font-size:.87rem;margin-top:4px;}
+.time-status-badge,.status-overtime,.status-late,.status-exact{display:inline-block;padding:4px 12px;border-radius:20px;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:13px;}
+.status-overtime{background:rgba(34,197,94,.14);color:var(--accent2);border:1px solid rgba(34,197,94,.3);}
+.status-late{background:rgba(248,113,113,.12);color:var(--danger);border:1px solid rgba(248,113,113,.25);}
+.status-exact{background:rgba(96,165,250,.1);color:var(--info);border:1px solid rgba(96,165,250,.2);}
+.status-opt{padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'League Spartan',sans-serif;font-size:.74rem;font-weight:700;cursor:none;transition:all .15s;text-align:center;letter-spacing:.03em;}
+.status-opt:hover{border-color:var(--border2);color:var(--text);}
+.status-opt.active[data-status="present"]{background:rgba(34,197,94,.15);border-color:rgba(34,197,94,.5);color:var(--accent2);}
+.status-opt.active[data-status="absent"]{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.45);color:var(--danger);}
+.status-opt.active[data-status="holiday"]{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.45);color:var(--warn);}
+.status-opt.active[data-status="holiday-unused"]{background:rgba(96,165,250,.12);border-color:rgba(96,165,250,.45);color:var(--info);}
+
+/* ── DASHBOARD ── */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:24px;}
+.dash-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;position:relative;overflow:hidden;}
+.dash-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.5;}
+.dash-card-title{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:14px;}
+.chart-wrap{position:relative;height:200px;}
+.chart-wrap-tall{position:relative;height:260px;}
+
+/* perf bars */
+.perf-bar-wrap{display:flex;flex-direction:column;gap:8px;margin-top:4px;}
+.perf-row{display:flex;align-items:center;gap:10px;font-size:.78rem;}
+.perf-name{width:90px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.74rem;}
+.perf-bar-bg{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.perf-bar-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.23,1,.32,1);}
+.perf-val{width:44px;text-align:right;font-weight:700;font-size:.72rem;color:var(--accent2);}
+
+/* top performer */
+.top-card{background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(74,222,128,.05));border:1px solid rgba(34,197,94,.3);border-radius:16px;padding:22px;display:flex;align-items:center;gap:18px;}
+.top-avatar{width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900;color:#040d06;box-shadow:0 4px 20px rgba(34,197,94,.35);flex-shrink:0;}
+.top-label{font-size:.62rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;}
+.top-name{font-size:1.15rem;font-weight:900;letter-spacing:-0.02em;}
+.top-detail{font-size:.78rem;color:var(--accent3);font-weight:600;margin-top:3px;}
+.crown{font-size:1.4rem;margin-right:4px;}
+
+/* comparison */
+.comp-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:.82rem;}
+.comp-row:last-child{border:none;}
+.comp-name{font-weight:700;}
+.comp-vals{display:flex;gap:12px;align-items:center;}
+.comp-prev{color:var(--muted);font-size:.75rem;}
+.comp-curr{font-weight:800;color:var(--accent2);}
+.comp-diff{font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:10px;}
+.diff-up{background:rgba(34,197,94,.12);color:var(--accent2);}
+.diff-down{background:rgba(248,113,113,.1);color:var(--danger);}
+.diff-same{background:var(--surface2);color:var(--muted);}
+
+/* REPORT CARD */
+.report-header{display:flex;align-items:center;gap:16px;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.report-avatar{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900;color:#040d06;}
+.score-ring{display:flex;flex-direction:column;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%;background:conic-gradient(var(--accent) var(--pct,0%), var(--surface2) 0);box-shadow:0 0 0 3px var(--surface);margin-left:auto;}
+.score-num{font-size:1.1rem;font-weight:900;color:var(--accent2);}
+.score-lbl{font-size:.5rem;font-weight:700;color:var(--muted);text-transform:uppercase;}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.report-item{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;}
+.report-item-label{font-size:.62rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;}
+.report-item-value{font-size:1rem;font-weight:800;}
+
+/* ADVANCE / LOAN */
+.advance-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:15px;margin-top:20px;}
+.advance-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;}
+.advance-card::before{content:'';display:block;height:2px;background:linear-gradient(90deg,var(--warn),var(--danger));border-radius:2px;margin-bottom:14px;}
+.loan-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:.8rem;}
+.loan-row:last-child{border:none;}
+.loan-progress{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:12px;}
+.loan-fill{height:100%;background:linear-gradient(90deg,var(--warn),var(--accent));border-radius:3px;transition:width .5s;}
+
+/* WA SLIP */
+.slip-preview{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px;font-size:.82rem;line-height:1.9;white-space:pre-wrap;font-family:'League Spartan',sans-serif;max-height:320px;overflow-y:auto;margin-bottom:16px;}
+
+/* MISC */
+.divider{height:1px;background:var(--border);margin:14px 0;}
+.empty-state{text-align:center;padding:52px 20px;color:var(--muted);grid-column:1/-1;}
+.empty-icon{font-size:2.6rem;margin-bottom:12px;display:block;opacity:.28;}
+.empty-title{font-size:1rem;font-weight:900;color:var(--text);margin-bottom:5px;text-transform:uppercase;}
+.empty-sub{font-size:.77rem;font-weight:500;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+@media(max-width:600px){header,.tabs,.page{padding-left:16px;padding-right:16px;}.tab{padding:10px 12px;font-size:.67rem;}.section-title{font-size:1.5rem;}}
+@media print{#bg-canvas,#cursor,#cursor-ring,header,.tabs,.payroll-controls,.btn{display:none!important;}.page{padding:0!important;}table{font-size:10px;}}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo"><div class="logo-icon">◈</div>Staff Manager</div>
+    <div class="logo-tagline">by Desi Rich Kid</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ Export</button>
+    <button class="btn btn-primary btn-sm" onclick="openAddModal()">＋ Add Staff</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active"  onclick="switchTab('gallery')">Management</div>
+  <div class="tab"         onclick="switchTab('dashboard')">📊 Dashboard</div>
+  <div class="tab"         onclick="switchTab('attendance')">Attendance</div>
+  <div class="tab"         onclick="switchTab('payroll')">Payroll</div>
+  <div class="tab"         onclick="switchTab('advances')">💰 Advances</div>
+</div>
+
+<!-- ══ MANAGEMENT ══ -->
+<div class="page active" id="page-gallery">
+  <div class="section-header">
+    <div><div class="section-title">Staff <span>Management</span></div><div class="section-sub">Manage team members, shifts &amp; salaries</div></div>
+  </div>
+  <div class="stats-bar" id="stats-bar"></div>
+  <div class="staff-grid" id="staff-grid"></div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div class="page" id="page-dashboard">
+  <div class="section-header">
+    <div><div class="section-title">Live <span>Dashboard</span></div><div class="section-sub">Real-time analytics &amp; performance overview</div></div>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+      <div class="field"><label>Month</label><select id="dash-month" onchange="renderDashboard()"></select></div>
+      <div class="field"><label>Year</label><select id="dash-year" onchange="renderDashboard()"></select></div>
+    </div>
+  </div>
+  <div id="dash-top-bar" class="stats-bar"></div>
+  <div id="dash-top-performer" style="margin-bottom:20px;"></div>
+
+  <div class="dash-grid">
+    <div class="dash-card" style="grid-column:span 1">
+      <div class="dash-card-title">📅 Attendance Rate (%)</div>
+      <div class="chart-wrap"><canvas id="chart-attendance"></canvas></div>
+    </div>
+    <div class="dash-card" style="grid-column:span 1">
+      <div class="dash-card-title">💷 Salary Distribution</div>
+      <div class="chart-wrap"><canvas id="chart-salary"></canvas></div>
+    </div>
+    <div class="dash-card" style="grid-column:1/-1">
+      <div class="dash-card-title">📈 Attendance % — Staff Performance</div>
+      <div id="perf-bars" class="perf-bar-wrap"></div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-title">🔄 Monthly Comparison — This vs Last Month</div>
+      <div id="month-comparison"></div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-title">📉 Salary Trend — 6 Months</div>
+      <div class="chart-wrap-tall"><canvas id="chart-trend"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Individual Report Cards -->
+  <div class="section-header" style="margin-top:12px;">
+    <div><div class="section-title" style="font-size:1.3rem">Staff <span>Report Cards</span></div><div class="section-sub">Individual performance breakdown</div></div>
+  </div>
+  <div id="report-cards" class="dash-grid"></div>
+</div>
+
+<!-- ══ ATTENDANCE ══ -->
+<div class="page" id="page-attendance">
+  <div class="section-header">
+    <div><div class="section-title">Atten<span>dance</span></div><div class="section-sub">Click any day to edit timing &amp; status</div></div>
+    <div style="display:flex;gap:12px;align-items:flex-end;">
+      <div class="field"><label>Month</label><select id="attend-month" onchange="renderAttendance()"></select></div>
+      <div class="field"><label>Year</label><select id="attend-year" onchange="renderAttendance()"></select></div>
+    </div>
+  </div>
+  <div class="rule-callout"><strong>Rules:</strong> ✅ <strong>4 paid holidays/month</strong> — holiday = full pay, no deduction · ⭐ Unused holiday = +1 day bonus · 🕐 Late/early = deduction per min · Overtime = bonus per min · 🚫 7 consec. absent = lose 1 holiday · 14 days = 2 · 21 days = 3</div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Present</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div>Absent</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--warn)"></div>Holiday Used</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--info)"></div>Holiday Unused (bonus)</div>
+  </div>
+  <div class="attendance-grid" id="attendance-grid"></div>
+</div>
+
+<!-- ══ PAYROLL ══ -->
+<div class="page" id="page-payroll">
+  <div class="section-header">
+    <div><div class="section-title">Pay<span>roll</span></div><div class="section-sub">Smart month — salary based on actual hours + 4 guaranteed paid holidays</div></div>
+  </div>
+  <div class="payroll-controls">
+    <div class="field"><label>Month</label><select id="payroll-month" onchange="renderPayroll()"></select></div>
+    <div class="field"><label>Year</label><select id="payroll-year" onchange="renderPayroll()"></select></div>
+    <div style="margin-left:auto;display:flex;gap:9px;">
+      <button class="btn btn-ghost btn-sm" onclick="printPayroll()">🖨 Print</button>
+      <button class="btn btn-primary btn-sm" onclick="exportPayrollCSV()">⬇ CSV</button>
+    </div>
+  </div>
+  <div id="payroll-info" class="rule-callout"></div>
+  <div class="payroll-table-wrap">
+    <table><thead><tr>
+      <th>#</th><th>Name</th><th>Role</th><th>Shift</th>
+      <th>Base</th><th>Days</th><th>Present</th><th>Total Hrs</th>
+      <th>+4 Paid Hols</th><th>Worked on Hol</th><th>OT Pay</th>
+      <th>Late Deduct</th><th>Absent Deduct</th><th>Leave Penalty</th>
+      <th>Advance Deduct</th><th>Net Salary</th>
+    </tr></thead>
+    <tbody id="payroll-body"></tbody>
+    <tfoot id="payroll-foot"></tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- ══ ADVANCES ══ -->
+<div class="page" id="page-advances">
+  <div class="section-header">
+    <div><div class="section-title">Advance <span>&amp; Loans</span></div><div class="section-sub">Track salary advances and loan repayments — auto-deducted from payroll</div></div>
+    <button class="btn btn-warn btn-sm" onclick="openAdvanceModal()">＋ Add Advance / Loan</button>
+  </div>
+  <div class="advance-grid" id="advance-grid"></div>
+</div>
+
+<!-- ══ ADD/EDIT STAFF MODAL ══ -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-title"><span id="modal-title-text">Add Staff</span><button class="modal-close" onclick="closeModal('add-modal')">×</button></div>
+    <div class="form-grid">
+      <div class="field"><label>Full Name *</label><input id="f-name" type="text" placeholder="e.g. Riya Sharma"/></div>
+      <div class="field"><label>Role *</label><input id="f-role" type="text" placeholder="e.g. Nail Artist"/></div>
+      <div class="field"><label>Monthly Salary (₹) *</label><input id="f-salary" type="number" placeholder="25000"/></div>
+      <div class="field"><label>Shift Start *</label><input id="f-start" type="time" value="10:00"/></div>
+      <div class="field"><label>Shift End *</label><input id="f-end" type="time" value="20:00"/></div>
+      <div class="field"><label>Phone</label><input id="f-phone" type="tel" placeholder="9XXXXXXXXX"/></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeModal('add-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStaff()">Save Staff</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TIMING MODAL ══ -->
+<div class="modal-overlay" id="timing-modal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-title"><span id="timing-title">Edit Day</span><button class="modal-close" onclick="closeModal('timing-modal')">×</button></div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:.64rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;margin-bottom:8px">Day Status</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+        <button class="status-opt" data-status="present"        onclick="setModalStatus('present')">✅ Present</button>
+        <button class="status-opt" data-status="absent"         onclick="setModalStatus('absent')">🚫 Absent</button>
+        <button class="status-opt" data-status="holiday"        onclick="setModalStatus('holiday')">🌴 Holiday (Paid)</button>
+        <button class="status-opt" data-status="holiday-unused" onclick="setModalStatus('holiday-unused')">⭐ Holiday (Bonus)</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div id="timing-badge"></div>
+    <div class="time-edit-grid">
+      <div class="field"><label>Clock-In</label><input id="t-in" type="time" oninput="updateTimingCalc()"/></div>
+      <div class="field"><label>Clock-Out</label><input id="t-out" type="time" oninput="updateTimingCalc()"/></div>
+    </div>
+    <div id="timing-calc" class="timing-calc"></div>
+    <div class="field" style="margin-bottom:16px"><label>Note</label><input id="t-note" type="text" placeholder="Optional note"/></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeModal('timing-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTiming()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADVANCE MODAL ══ -->
+<div class="modal-overlay" id="advance-modal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-title"><span id="adv-modal-title">Add Advance / Loan</span><button class="modal-close" onclick="closeModal('advance-modal')">×</button></div>
+    <div class="form-grid">
+      <div class="field" style="grid-column:1/-1"><label>Staff Member *</label>
+        <select id="adv-staff"></select>
+      </div>
+      <div class="field"><label>Type</label>
+        <select id="adv-type"><option value="advance">Salary Advance</option><option value="loan">Loan (EMI)</option></select>
+      </div>
+      <div class="field"><label>Total Amount (₹) *</label><input id="adv-amount" type="number" placeholder="5000"/></div>
+      <div class="field"><label>Monthly Deduction (₹)</label><input id="adv-emi" type="number" placeholder="1000"/></div>
+      <div class="field"><label>Date Given</label><input id="adv-date" type="date"/></div>
+      <div class="field" style="grid-column:1/-1"><label>Note</label><input id="adv-note" type="text" placeholder="e.g. Festival advance"/></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeModal('advance-modal')">Cancel</button>
+      <button class="btn btn-warn" onclick="saveAdvance()">Save Advance</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ WHATSAPP SLIP MODAL ══ -->
+<div class="modal-overlay" id="wa-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-title"><span>📱 WhatsApp Salary Slip</span><button class="modal-close" onclick="closeModal('wa-modal')">×</button></div>
+    <div id="wa-slip-preview" class="slip-preview"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn btn-ghost" onclick="copySlip()">📋 Copy Text</button>
+      <button class="btn btn-wa" onclick="sendWA()">💬 Open WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REPORT MODAL ══ -->
+<div class="modal-overlay" id="report-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-title"><span id="report-modal-title">Performance Report</span><button class="modal-close" onclick="closeModal('report-modal')">×</button></div>
+    <div id="report-modal-body"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-ghost" onclick="closeModal('report-modal')">Close</button>
+      <button class="btn btn-primary" onclick="printReport()">🖨 Print</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ FLOATING 3D GEOMETRIC SHAPES BACKGROUND ══
+(function(){
+  const cv=document.getElementById('bg-canvas'),ctx=cv.getContext('2d');
+  let W,H;
+  const mouse={x:-1,y:-1};
+  const shapes=[];
+
+  const PALETTE=[
+    'rgba(34,197,94,',   // accent green
+    'rgba(74,222,128,',  // light green
+    'rgba(134,239,172,', // pale green
+    'rgba(16,185,129,',  // emerald
+    'rgba(52,211,153,',  // teal-green
+  ];
+
+  // shape types: 0=cube wireframe, 1=tetrahedron, 2=octahedron, 3=diamond, 4=hexagon
+  function mkShape(){
+    const type=Math.floor(Math.random()*5);
+    const size=18+Math.random()*52;
+    return{
+      x:Math.random()*window.innerWidth,
+      y:Math.random()*window.innerHeight,
+      z:Math.random(),             // depth 0–1 (1=far, 0=close)
+      vx:(Math.random()-.5)*0.35,
+      vy:(Math.random()-.5)*0.28,
+      rotX:Math.random()*Math.PI*2,
+      rotY:Math.random()*Math.PI*2,
+      rotZ:Math.random()*Math.PI*2,
+      dRX:(Math.random()-.5)*0.008,
+      dRY:(Math.random()-.5)*0.006,
+      dRZ:(Math.random()-.5)*0.005,
+      size,
+      type,
+      col:PALETTE[Math.floor(Math.random()*PALETTE.length)],
+      pulse:Math.random()*Math.PI*2,
+    };
+  }
+
+  function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
+  window.addEventListener('resize',resize); resize();
+  for(let i=0;i<80;i++) shapes.push(mkShape());
+  document.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+
+  // project a 3-D point onto 2-D canvas given shape centre (cx,cy) and rotation angles
+  function project(px,py,pz,rx,ry,rz){
+    // rotate X
+    let y1=py*Math.cos(rx)-pz*Math.sin(rx);
+    let z1=py*Math.sin(rx)+pz*Math.cos(rx);
+    // rotate Y
+    let x2=px*Math.cos(ry)+z1*Math.sin(ry);
+    let z2=-px*Math.sin(ry)+z1*Math.cos(ry);
+    // rotate Z
+    let x3=x2*Math.cos(rz)-y1*Math.sin(rz);
+    let y3=x2*Math.sin(rz)+y1*Math.cos(rz);
+    // simple perspective
+    const fov=260;
+    const scale=fov/(fov+z2+80);
+    return{sx:x3*scale, sy:y3*scale, scale};
+  }
+
+  // vertex lists for each shape type
+  function getVerts(s,sz){
+    const h=sz;
+    switch(s.type){
+      case 0: { // cube
+        const d=sz*.58;
+        return{
+          verts:[[-d,-d,-d],[d,-d,-d],[d,d,-d],[-d,d,-d],[-d,-d,d],[d,-d,d],[d,d,d],[-d,d,d]],
+          edges:[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]
+        };
+      }
+      case 1: { // tetrahedron
+        const r=sz*.7;
+        return{
+          verts:[[0,-r,0],[r*.87,r*.5,0],[-r*.87,r*.5,0],[0,r*.5,r*.87]],
+          edges:[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]]
+        };
+      }
+      case 2: { // octahedron
+        return{
+          verts:[[0,-sz,0],[sz,0,0],[0,0,sz],[-sz,0,0],[0,0,-sz],[0,sz,0]],
+          edges:[[0,1],[0,2],[0,3],[0,4],[5,1],[5,2],[5,3],[5,4],[1,2],[2,3],[3,4],[4,1]]
+        };
+      }
+      case 3: { // diamond (elongated octahedron)
+        return{
+          verts:[[0,-sz*1.3,0],[sz*.6,0,0],[0,0,sz*.6],[-sz*.6,0,0],[0,0,-sz*.6],[0,sz*.8,0]],
+          edges:[[0,1],[0,2],[0,3],[0,4],[5,1],[5,2],[5,3],[5,4],[1,2],[2,3],[3,4],[4,1]]
+        };
+      }
+      default: { // hexagonal prism
+        const r=sz*.55,hh=sz*.35;
+        const v=[];
+        for(let i=0;i<6;i++){const a=i*Math.PI/3;v.push([r*Math.cos(a),hh,r*Math.sin(a)]);}
+        for(let i=0;i<6;i++){const a=i*Math.PI/3;v.push([r*Math.cos(a),-hh,r*Math.sin(a)]);}
+        const e=[];
+        for(let i=0;i<6;i++){e.push([i,(i+1)%6]);e.push([i+6,(i+1)%6+6]);e.push([i,i+6]);}
+        return{verts:v,edges:e};
+      }
+    }
+  }
+
+  function drawShape(s){
+    const {verts,edges}=getVerts(s,s.size);
+    // mouse attraction — shapes drift toward cursor
+    const dx=s.x-mouse.x, dy=s.y-mouse.y;
+    const md=Math.sqrt(dx*dx+dy*dy);
+    if(md<220&&md>0){s.vx-=(dx/md)*0.06;s.vy-=(dy/md)*0.06;}
+    // depth-based alpha & size scale
+    const depthScale=0.4+s.z*0.6;
+    s.pulse+=0.018;
+    const alpha=(0.08+s.z*0.18)*(0.85+Math.sin(s.pulse)*0.15);
+    const projected=verts.map(([x,y,z])=>project(x,y,z,s.rotX,s.rotY,s.rotZ));
+    ctx.strokeStyle=s.col+alpha+')';
+    ctx.lineWidth=0.6+s.z*0.8;
+    edges.forEach(([a,b])=>{
+      const pa=projected[a], pb=projected[b];
+      ctx.beginPath();
+      ctx.moveTo(s.x+pa.sx,s.y+pa.sy);
+      ctx.lineTo(s.x+pb.sx,s.y+pb.sy);
+      ctx.stroke();
+    });
+    // faint face fill on nearest shapes only
+    if(s.z<0.35&&s.type<3){
+      ctx.fillStyle=s.col+(alpha*0.12)+')';
+      ctx.beginPath();
+      projected.slice(0,3).forEach((p,i)=>i===0?ctx.moveTo(s.x+p.sx,s.y+p.sy):ctx.lineTo(s.x+p.sx,s.y+p.sy));
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    // sort back-to-front (painter's algorithm)
+    shapes.sort((a,b)=>b.z-a.z);
+    shapes.forEach(s=>{
+      // spin
+      s.rotX+=s.dRX; s.rotY+=s.dRY; s.rotZ+=s.dRZ;
+      // drift
+      s.x+=s.vx; s.y+=s.vy;
+      // damping
+      s.vx*=0.994; s.vy*=0.994;
+      // wrap
+      if(s.x<-100)s.x=W+100; if(s.x>W+100)s.x=-100;
+      if(s.y<-100)s.y=H+100; if(s.y>H+100)s.y=-100;
+      drawShape(s);
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+
+// ══ CURSOR ══
+const cur=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+let cx=0,cy=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{cx=e.clientX;cy=e.clientY;cur.style.left=cx+'px';cur.style.top=cy+'px';});
+(function animRing(){rx+=(cx-rx)*.13;ry+=(cy-ry)*.13;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing);})();
+
+// ══ SOUND ENGINE ══
+const AC=new(window.AudioContext||window.webkitAudioContext)();
+function resumeAC(){if(AC.state==='suspended')AC.resume();}
+
+function playTone(freq,type,vol,attack,decay,detune=0){
+  resumeAC();
+  const osc=AC.createOscillator();
+  const gain=AC.createGain();
+  const now=AC.currentTime;
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,now);
+  osc.detune.setValueAtTime(detune,now);
+  gain.gain.setValueAtTime(0,now);
+  gain.gain.linearRampToValueAtTime(vol,now+attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+attack+decay);
+  osc.connect(gain); gain.connect(AC.destination);
+  osc.start(now); osc.stop(now+attack+decay+0.05);
+}
+
+function playChord(freqs,type,vol,decay){
+  freqs.forEach((f,i)=>playTone(f,type,vol*(1-i*0.15),0.005,decay,0));
+}
+
+// Named sound presets
+const SFX={
+  // soft UI click — short sine blip
+  click:()=>playTone(520,'sine',0.09,0.004,0.09),
+  // tab switch — rising two-note
+  tab:()=>{playTone(440,'sine',0.07,0.004,0.08);setTimeout(()=>playTone(660,'sine',0.06,0.004,0.1),55);},
+  // modal open — gentle chord sweep
+  modalOpen:()=>playChord([330,415,495],'sine',0.06,0.22),
+  // modal close — descending tone
+  modalClose:()=>{playTone(440,'sine',0.06,0.003,0.07);setTimeout(()=>playTone(330,'sine',0.05,0.003,0.1),60);},
+  // save success — bright ascending
+  save:()=>{playTone(440,'sine',0.07,0.004,0.08);setTimeout(()=>playTone(550,'sine',0.07,0.004,0.08),70);setTimeout(()=>playTone(660,'sine',0.08,0.004,0.14),140);},
+  // delete — low thud
+  del:()=>playTone(110,'sawtooth',0.07,0.003,0.12),
+  // attendance day cycle — tiny tick
+  dayTick:()=>playTone(600+(Math.random()*200),'sine',0.055,0.002,0.06),
+  // status present
+  present:()=>playTone(528,'sine',0.07,0.003,0.1),
+  // status absent
+  absent:()=>playTone(220,'triangle',0.07,0.003,0.13),
+  // status holiday
+  holiday:()=>{playTone(440,'sine',0.05,0.003,0.07);setTimeout(()=>playTone(554,'sine',0.06,0.003,0.12),60);},
+  // WhatsApp send
+  send:()=>playChord([330,495,660],'sine',0.07,0.18),
+  // export
+  export:()=>{playTone(300,'sine',0.06,0.004,0.07);setTimeout(()=>playTone(400,'sine',0.06,0.004,0.11),70);},
+  // hover shimmer (very soft)
+  hover:()=>playTone(800,'sine',0.018,0.002,0.04),
+};
+
+// Wire sounds to all interactive elements via delegation
+document.addEventListener('click',e=>{
+  const el=e.target.closest('button,select,.tab,.day-btn,.status-opt');
+  if(!el)return;
+  if(el.classList.contains('tab'))          { SFX.tab(); return; }
+  if(el.classList.contains('day-btn'))      { SFX.dayTick(); return; }
+  if(el.classList.contains('status-opt'))   {
+    const s=el.dataset.status;
+    if(s==='present')SFX.present();
+    else if(s==='absent')SFX.absent();
+    else SFX.holiday();
+    return;
+  }
+  if(el.classList.contains('modal-close'))  { SFX.modalClose(); return; }
+  if(el.id==='exportData'||el.onclick?.toString().includes('export')) { SFX.export(); return; }
+  // generic button
+  SFX.click();
+},true);
+
+// Extra hooks wired directly into key functions below via wrappers
+function _sfxSave(){SFX.save();}
+function _sfxDel(){SFX.del();}
+function _sfxModalOpen(){SFX.modalOpen();}
+function _sfxModalClose(){SFX.modalClose();}
+function _sfxSend(){SFX.send();}
+
+// ══ DATA ══
+const SK='staff_v5',AK='att_v5',LK='loans_v5';
+const loadStaff=()=>{try{return JSON.parse(localStorage.getItem(SK))||[];}catch{return[];}};
+const saveSD=a=>localStorage.setItem(SK,JSON.stringify(a));
+const loadAtt=()=>{try{return JSON.parse(localStorage.getItem(AK))||{};}catch{return{};}};
+const saveAD=o=>localStorage.setItem(AK,JSON.stringify(o));
+const loadLoans=()=>{try{return JSON.parse(localStorage.getItem(LK))||[];}catch{return[];}};
+const saveLoans=l=>localStorage.setItem(LK,JSON.stringify(l));
+
+let staff=loadStaff(),att=loadAtt(),loans=loadLoans(),editId=null,timCtx=null,waSlipText='',charts={};
+
+// ══ UTILS ══
+const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const init=n=>n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+const fmt=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:0});
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dim=(y,m)=>new Date(y,m+1,0).getDate();
+const t2m=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+m;};
+const ftm=t=>{if(!t)return'—';const[h,m]=t.split(':').map(Number);return`${h%12||12}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;};
+const aKey=(sid,y,m)=>`${sid}_${y}_${m}`;
+const now=new Date();
+
+function initAtt(s,y,m){
+  const k=aKey(s.id,y,m);
+  if(!att[k]){att[k]={};const d=dim(y,m);for(let i=1;i<=d;i++)att[k][i]={status:'present',in:s.start,out:s.end};saveAD(att);}
+  return att[k];
+}
+function hwk(d){const i=t2m(d.in),o=t2m(d.out);if(i===null||o===null)return 0;let m=o-i;if(m<0)m+=1440;return m/60;}
+
+function populateSelects(){
+  [['payroll-month','payroll-year'],['attend-month','attend-year'],['dash-month','dash-year']].forEach(([ms,ys])=>{
+    const mel=document.getElementById(ms),yel=document.getElementById(ys);
+    mel.innerHTML=MONTHS.map((m,i)=>`<option value="${i}"${i===now.getMonth()?' selected':''}>${m}</option>`).join('');
+    for(let y=now.getFullYear()-2;y<=now.getFullYear()+1;y++){const o=document.createElement('option');o.value=y;o.textContent=y;if(y===now.getFullYear())o.selected=true;yel.appendChild(o);}
+  });
+}
+
+// ══ TABS ══
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['gallery','dashboard','attendance','payroll','advances'][i]===t));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+t).classList.add('active');
+  if(t==='attendance')renderAttendance();
+  if(t==='payroll')renderPayroll();
+  if(t==='dashboard')renderDashboard();
+  if(t==='advances')renderAdvances();
+}
+
+// ══ GALLERY ══
+function renderGallery(){
+  const grid=document.getElementById('staff-grid'),bar=document.getElementById('stats-bar');
+  const tot=staff.reduce((a,s)=>a+Number(s.salary),0);
+  bar.innerHTML=`<div class="stat-card"><div class="stat-value">${staff.length}</div><div class="stat-label">Total Staff</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--accent2)">${staff.length}</div><div class="stat-label">Active</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:1.25rem">${fmt(tot)}</div><div class="stat-label">Monthly CTC</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:1.25rem">${staff.length?fmt(tot/staff.length):'₹0'}</div><div class="stat-label">Avg Salary</div></div>`;
+  if(!staff.length){grid.innerHTML=`<div class="empty-state"><span class="empty-icon">👥</span><div class="empty-title">No staff yet</div><div class="empty-sub">Click "Add Staff" to get started</div></div>`;return;}
+  grid.innerHTML=staff.map((s,i)=>`
+    <div class="staff-card" style="animation-delay:${i*.05}s">
+      <div class="card-stripe"></div>
+      <div class="card-header">
+        <div style="display:flex;gap:13px;align-items:center;"><div class="staff-avatar">${init(s.name)}</div><div><div class="staff-name">${s.name}</div><div class="staff-role">${s.role}</div></div></div>
+        <span class="tag tag-active">Active</span>
+      </div>
+      <div class="card-info">
+        <div class="info-row"><span class="info-label">Shift</span><span class="info-value">${ftm(s.start)} – ${ftm(s.end)}</span></div>
+        <div class="info-row"><span class="info-label">Monthly Salary</span><span class="info-value" style="color:var(--accent2)">${fmt(s.salary)}</span></div>
+        ${s.phone?`<div class="info-row"><span class="info-label">Phone</span><span class="info-value">${s.phone}</span></div>`:''}
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-ghost" style="flex:1;justify-content:center" onclick="editStaff('${s.id}')">✎ Edit</button>
+        <button class="btn btn-danger" onclick="deleteStaff('${s.id}')">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function openAddModal(){editId=null;document.getElementById('modal-title-text').textContent='Add Staff';['name','role','salary','phone'].forEach(f=>document.getElementById('f-'+f).value='');document.getElementById('f-start').value='10:00';document.getElementById('f-end').value='20:00';_sfxModalOpen();document.getElementById('add-modal').classList.add('open');}
+function editStaff(id){editId=id;const s=staff.find(x=>x.id===id);if(!s)return;document.getElementById('modal-title-text').textContent='Edit Staff';document.getElementById('f-name').value=s.name;document.getElementById('f-role').value=s.role;document.getElementById('f-salary').value=s.salary;document.getElementById('f-start').value=s.start;document.getElementById('f-end').value=s.end;document.getElementById('f-phone').value=s.phone||'';_sfxModalOpen();document.getElementById('add-modal').classList.add('open');}
+function closeModal(id){_sfxModalClose();document.getElementById(id).classList.remove('open');}
+function saveStaff(){const name=document.getElementById('f-name').value.trim(),role=document.getElementById('f-role').value.trim(),salary=Number(document.getElementById('f-salary').value),start=document.getElementById('f-start').value,end=document.getElementById('f-end').value,phone=document.getElementById('f-phone').value.trim();if(!name||!role||!salary||!start||!end){alert('Fill all required fields.');return;}if(editId){const idx=staff.findIndex(x=>x.id===editId);staff[idx]={...staff[idx],name,role,salary,start,end,phone};}else staff.push({id:genId(),name,role,salary,start,end,phone});saveSD(staff);_sfxSave();closeModal('add-modal');renderGallery();}
+function deleteStaff(id){if(!confirm('Remove this staff member?'))return;staff=staff.filter(s=>s.id!==id);_sfxDel();saveSD(staff);renderGallery();}
+
+// ══ PAYROLL CALC ══
+function calcPay(s,year,month){
+  const days=dim(year,month),sal=Number(s.salary),daily=sal/days,perMin=daily/600;
+  const dayAtt=att[aKey(s.id,year,month)]||{};
+  let present=0,absent=0,holUsed=0,holUnused=0,streak=0,maxC=0,totalHrs=0,otPay=0,lateD=0;
+  for(let d=1;d<=days;d++){
+    const dd=dayAtt[d]||{status:'present',in:s.start,out:s.end},st=dd.status||'present';
+    if(st==='present'){present++;streak=0;totalHrs+=hwk(dd);const bIn=t2m(s.start),bOut=t2m(s.end),aIn=t2m(dd.in)||bIn,aOut=t2m(dd.out)||bOut;lateD+=(Math.max(0,aIn-bIn)+Math.max(0,bOut-aOut))*perMin;otPay+=Math.max(0,aOut-bOut)*perMin;}
+    else if(st==='absent'){absent++;streak++;maxC=Math.max(maxC,streak);}
+    else if(st==='holiday'){holUsed++;streak=0;}
+    else{holUnused++;streak=0;}
+  }
+  const guaranteedHolPay=4*daily,workedHolBonus=holUnused*daily,abD=absent*daily;
+  const lostW=maxC>=21?3:maxC>=14?2:maxC>=7?1:0,lvPenalty=lostW*daily;
+  // advance deduction this month
+  const advDeduct=getAdvanceDeductionForMonth(s.id,year,month);
+  const net=Math.max(0,sal-abD-lateD+otPay+guaranteedHolPay+workedHolBonus-lvPenalty-advDeduct);
+  const attPct=days>0?Math.round(((present+holUsed)/days)*100):0;
+  return{sal,days,present,absent,holUsed,holUnused,totalHrs,otPay,lateD,guaranteedHolPay,workedHolBonus,lvPenalty,abD,advDeduct,net,lostW,attPct,maxC};
+}
+
+// ══ ADVANCES / LOANS ══
+function getAdvanceDeductionForMonth(staffId,year,month){
+  const key=`${year}-${String(month+1).padStart(2,'0')}`;
+  let total=0;
+  loans.filter(l=>l.staffId===staffId&&l.active).forEach(l=>{
+    if(!l.deductions)l.deductions={};
+    if(!l.deductions[key]&&l.remaining>0){
+      const deduct=Math.min(l.emi,l.remaining);
+      total+=deduct;
+    } else if(l.deductions[key]){
+      total+=l.deductions[key];
+    }
+  });
+  return total;
+}
+
+function applyAdvanceDeductions(year,month){
+  const key=`${year}-${String(month+1).padStart(2,'0')}`;
+  loans.forEach(l=>{
+    if(!l.active||l.remaining<=0)return;
+    if(!l.deductions)l.deductions={};
+    if(!l.deductions[key]){
+      const deduct=Math.min(l.emi,l.remaining);
+      l.deductions[key]=deduct;
+      l.remaining=Math.max(0,l.remaining-deduct);
+      if(l.remaining===0)l.active=false;
+    }
+  });
+  saveLoans(loans);
+}
+
+function renderAdvances(){
+  const grid=document.getElementById('advance-grid');
+  const adv_sel=document.getElementById('adv-staff');
+  if(adv_sel){adv_sel.innerHTML=staff.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');}
+  if(!staff.length){grid.innerHTML=`<div class="empty-state"><span class="empty-icon">💰</span><div class="empty-title">No staff added yet</div></div>`;return;}
+  if(!loans.length){grid.innerHTML=`<div class="empty-state"><span class="empty-icon">💸</span><div class="empty-title">No advances or loans</div><div class="empty-sub">Click "+ Add Advance / Loan" to get started</div></div>`;return;}
+  grid.innerHTML=staff.map(s=>{
+    const sLoans=loans.filter(l=>l.staffId===s.id);
+    if(!sLoans.length)return '';
+    return `<div class="advance-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div><div style="font-size:.88rem;font-weight:800">${s.name}</div><div style="font-size:.68rem;color:var(--muted);font-weight:600;text-transform:uppercase">${s.role}</div></div>
+        <div style="text-align:right"><div style="font-size:.66rem;color:var(--muted);font-weight:700;text-transform:uppercase">Total Pending</div><div style="font-size:1rem;font-weight:900;color:var(--warn)">${fmt(sLoans.reduce((a,l)=>a+l.remaining,0))}</div></div>
+      </div>
+      ${sLoans.map(l=>`
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+            <div><span class="tag ${l.active?'tag-leave':'tag-active'}" style="font-size:.6rem">${l.type==='loan'?'LOAN':'ADVANCE'}</span> <span style="font-size:.78rem;font-weight:700;margin-left:6px">${l.note||'—'}</span></div>
+            <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:.6rem" onclick="deleteAdvance('${l.id}')">✕</button>
+          </div>
+          <div class="loan-row"><span style="color:var(--muted)">Original</span><span style="font-weight:700">${fmt(l.amount)}</span></div>
+          <div class="loan-row"><span style="color:var(--muted)">Monthly EMI</span><span style="font-weight:700">${fmt(l.emi)}</span></div>
+          <div class="loan-row"><span style="color:var(--muted)">Remaining</span><span style="font-weight:800;color:${l.remaining>0?'var(--warn)':'var(--accent2)'}">${l.remaining>0?fmt(l.remaining):'Cleared ✓'}</span></div>
+          <div class="loan-row"><span style="color:var(--muted)">Status</span><span class="tag ${l.active?'tag-leave':'tag-active'}">${l.active?'Active':'Cleared'}</span></div>
+          <div class="loan-progress"><div class="loan-fill" style="width:${Math.round(((l.amount-l.remaining)/l.amount)*100)}%"></div></div>
+          <div style="font-size:.65rem;color:var(--muted);text-align:right;margin-top:4px">${Math.round(((l.amount-l.remaining)/l.amount)*100)}% repaid</div>
+        </div>`).join('')}
+    </div>`;
+  }).filter(Boolean).join('');
+  if(!grid.innerHTML)grid.innerHTML=`<div class="empty-state"><span class="empty-icon">💸</span><div class="empty-title">No advances or loans</div><div class="empty-sub">Click "+ Add Advance / Loan" to get started</div></div>`;
+}
+
+function openAdvanceModal(){
+  const sel=document.getElementById('adv-staff');
+  sel.innerHTML=staff.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  document.getElementById('adv-amount').value='';document.getElementById('adv-emi').value='';document.getElementById('adv-note').value='';
+  document.getElementById('adv-date').value=new Date().toISOString().slice(0,10);
+  _sfxModalOpen();
+  document.getElementById('advance-modal').classList.add('open');
+}
+function saveAdvance(){
+  const staffId=document.getElementById('adv-staff').value;
+  const amount=Number(document.getElementById('adv-amount').value);
+  const emi=Number(document.getElementById('adv-emi').value)||amount;
+  const type=document.getElementById('adv-type').value;
+  const note=document.getElementById('adv-note').value.trim();
+  const date=document.getElementById('adv-date').value;
+  if(!staffId||!amount){alert('Select staff and enter amount.');return;}
+  loans.push({id:genId(),staffId,amount,emi,remaining:amount,type,note,date,active:true,deductions:{}});
+  saveLoans(loans);_sfxSave();closeModal('advance-modal');renderAdvances();
+}
+function deleteAdvance(id){if(!confirm('Delete this advance/loan?'))return;loans=loans.filter(l=>l.id!==id);_sfxDel();saveLoans(loans);renderAdvances();}
+
+// ══ ATTENDANCE ══
+function renderAttendance(){
+  const month=parseInt(document.getElementById('attend-month').value),year=parseInt(document.getElementById('attend-year').value);
+  const days=dim(year,month),grid=document.getElementById('attendance-grid');
+  if(!staff.length){grid.innerHTML=`<div class="empty-state"><span class="empty-icon">📋</span><div class="empty-title">No staff</div></div>`;return;}
+  grid.innerHTML=staff.map(s=>{
+    const dayAtt=initAtt(s,year,month),sum=attSum(s,dayAtt,days);
+    const dayBtns=Array.from({length:days},(_,i)=>{
+      const d=i+1,dt=new Date(year,month,d),dn=['Su','Mo','Tu','We','Th','Fr','Sa'][dt.getDay()];
+      const dd=dayAtt[d]||{status:'present',in:s.start,out:s.end},st=dd.status||'present';
+      let xClass='',inLabel='',outLabel='';
+      if(st==='present'){const bIn=t2m(s.start),bOut=t2m(s.end),aIn=t2m(dd.in)||bIn,aOut=t2m(dd.out)||bOut;if(aIn>bIn||aOut<bOut)xClass=' late';else if(aOut>bOut)xClass=' overtime';const fs=t=>{if(!t)return'';const[h,m]=t.split(':').map(Number);return`${h%12||12}${m>0?':'+String(m).padStart(2,'0'):''}`;};inLabel=fs(dd.in||s.start);outLabel=fs(dd.out||s.end);}
+      else if(st==='holiday'){inLabel='HOL';outLabel='PAID';}else if(st==='holiday-unused'){inLabel='HOL';outLabel='BONUS';}else{inLabel='—';outLabel='—';}
+      return `<button class="day-btn ${st}${xClass}" onclick="openTimingModal('${s.id}',${year},${month},${d})" title="${MONTHS[month]} ${d}"><span class="d-name">${dn}</span><span class="d-num">${d}</span><span class="d-in">${inLabel}</span><span class="d-out">${outLabel}</span></button>`;
+    }).join('');
+    return `<div class="attend-card">
+      <div class="attend-header"><div class="attend-name">${s.name}</div><span class="tag ${sum.tag}">${sum.tagLabel}</span></div>
+      <div style="font-size:.6rem;color:var(--muted);font-weight:600;margin-bottom:6px;letter-spacing:.04em">CLICK ANY DAY TO EDIT TIMING &amp; STATUS</div>
+      <div class="day-grid">${dayBtns}</div>
+      <div class="attend-summary">
+        <div class="sum-item"><div class="sum-label">Present</div><div class="sum-val" style="color:var(--accent2)">${sum.present}</div></div>
+        <div class="sum-item"><div class="sum-label">Absent</div><div class="sum-val" style="color:var(--danger)">${sum.absent}</div></div>
+        <div class="sum-item"><div class="sum-label">Hol Used</div><div class="sum-val" style="color:var(--warn)">${sum.holUsed}<span style="font-size:.58rem;color:var(--muted)">/4</span></div></div>
+        <div class="sum-item"><div class="sum-label">Hol Bonus</div><div class="sum-val" style="color:var(--info)">${sum.holUnused}</div></div>
+        <div class="sum-item"><div class="sum-label">Total Hrs</div><div class="sum-val">${sum.totalHrs.toFixed(1)}h</div></div>
+        <div class="sum-item"><div class="sum-label">Max Streak</div><div class="sum-val" style="color:${sum.maxC>=7?'var(--danger)':'var(--text)'}">${sum.maxC}d</div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function attSum(s,dayAtt,days){
+  let present=0,absent=0,holUsed=0,holUnused=0,streak=0,maxC=0,totalHrs=0;
+  for(let d=1;d<=days;d++){const dd=dayAtt[d]||{status:'present',in:s.start,out:s.end},st=dd.status||'present';if(st==='present'){present++;streak=0;totalHrs+=hwk(dd);}else if(st==='absent'){absent++;streak++;maxC=Math.max(maxC,streak);}else if(st==='holiday'){holUsed++;streak=0;}else{holUnused++;streak=0;}}
+  let tag='tag-active',tagLabel='Good';
+  if(maxC>=21){tag='tag-extended';tagLabel='21d Leave';}else if(maxC>=14){tag='tag-extended';tagLabel='14d Leave';}else if(maxC>=7){tag='tag-leave';tagLabel='7d Leave';}
+  return{present,absent,holUsed,holUnused,maxC,totalHrs,tag,tagLabel};
+}
+
+// ══ TIMING MODAL ══
+function openTimingModal(staffId,year,month,day){
+  const s=staff.find(x=>x.id===staffId);if(!s)return;
+  const dayAtt=initAtt(s,year,month),dd=dayAtt[day]||{status:'present',in:s.start,out:s.end};
+  timCtx={staffId,year,month,day};
+  document.getElementById('timing-title').textContent=`${s.name} — ${MONTHS[month]} ${day}`;
+  document.getElementById('t-in').value=dd.in||s.start;document.getElementById('t-out').value=dd.out||s.end;document.getElementById('t-note').value=dd.note||'';
+  setModalStatus(dd.status||'present',false);updateTimingCalc();
+  _sfxModalOpen();
+  document.getElementById('timing-modal').classList.add('open');
+}
+function setModalStatus(status,save=false){
+  document.querySelectorAll('.status-opt').forEach(b=>b.classList.toggle('active',b.dataset.status===status));
+  const te=document.querySelector('.time-edit-grid'),calc=document.getElementById('timing-calc'),badge=document.getElementById('timing-badge');
+  const ip=status==='present';te.style.opacity=ip?'1':'0.35';te.style.pointerEvents=ip?'auto':'none';calc.style.opacity=ip?'1':'0.35';badge.style.opacity=ip?'1':'0.35';
+  if(timCtx)timCtx.pendingStatus=status;
+}
+function updateTimingCalc(){
+  if(!timCtx)return;const s=staff.find(x=>x.id===timCtx.staffId);if(!s)return;
+  const inV=document.getElementById('t-in').value,outV=document.getElementById('t-out').value;
+  const bIn=t2m(s.start),bOut=t2m(s.end),aIn=t2m(inV),aOut=t2m(outV);
+  const sal=Number(s.salary),days=dim(timCtx.year,timCtx.month),daily=sal/days,perMin=daily/600;
+  if(aIn===null||aOut===null){document.getElementById('timing-badge').innerHTML='';document.getElementById('timing-calc').innerHTML='<div style="color:var(--muted);font-size:.78rem">Enter both times to see calculation</div>';return;}
+  let wm=aOut-aIn;if(wm<0)wm+=1440;
+  const late=Math.max(0,aIn-bIn),early=Math.max(0,bOut-aOut),ot=Math.max(0,aOut-bOut);
+  const lateD=(late+early)*perMin,otPay=ot*perMin,dayNet=Math.max(0,daily-lateD+otPay);
+  let badge='';if(late>0||early>0)badge=`<div class="status-late">⚠ Deduction: −${fmt(lateD)}</div>`;else if(ot>0)badge=`<div class="status-overtime">⭐ Overtime: +${fmt(otPay)}</div>`;else badge=`<div class="status-exact">✓ Exact 10h</div>`;
+  document.getElementById('timing-badge').innerHTML=badge;
+  document.getElementById('timing-calc').innerHTML=`<div class="tc-row"><span>Scheduled</span><span>${ftm(s.start)} – ${ftm(s.end)}</span></div><div class="tc-row"><span>Actual</span><span>${ftm(inV)} – ${ftm(outV)}</span></div><div class="tc-row"><span>Worked</span><span>${(wm/60).toFixed(2)}h</span></div><div class="tc-row"><span>Base daily</span><span>${fmt(daily)}</span></div>${late>0?`<div class="tc-row" style="color:var(--danger)"><span>Late ${late}min</span><span>−${fmt(late*perMin)}</span></div>`:''}${early>0?`<div class="tc-row" style="color:var(--danger)"><span>Early leave ${early}min</span><span>−${fmt(early*perMin)}</span></div>`:''}${ot>0?`<div class="tc-row" style="color:var(--accent2)"><span>OT ${ot}min</span><span>+${fmt(otPay)}</span></div>`:''}<div class="tc-row" style="color:var(--accent2)"><span>Day Pay</span><span>${fmt(dayNet)}</span></div>`;
+}
+function saveTiming(){
+  if(!timCtx)return;const s=staff.find(x=>x.id===timCtx.staffId);if(!s)return;
+  const{staffId,year,month,day}=timCtx,k=aKey(staffId,year,month);initAtt(s,year,month);
+  att[k][day]={...att[k][day],status:timCtx.pendingStatus||att[k][day]?.status||'present',in:document.getElementById('t-in').value,out:document.getElementById('t-out').value,note:document.getElementById('t-note').value,custom:true};
+  saveAD(att);_sfxSave();closeModal('timing-modal');renderAttendance();
+}
+
+// ══ PAYROLL ══
+function renderPayroll(){
+  const month=parseInt(document.getElementById('payroll-month').value),year=parseInt(document.getElementById('payroll-year').value),days=dim(year,month);
+  applyAdvanceDeductions(year,month);
+  document.getElementById('payroll-info').innerHTML=`<strong>${MONTHS[month]} ${year}</strong> · ${days} days · <strong>+4 paid holidays always on top</strong> · Daily = Salary÷${days} · Per-min = Daily÷600`;
+  const tbody=document.getElementById('payroll-body'),tfoot=document.getElementById('payroll-foot');
+  if(!staff.length){tbody.innerHTML=`<tr><td colspan="16" style="text-align:center;padding:36px;color:var(--muted)">No staff found</td></tr>`;tfoot.innerHTML='';return;}
+  let totalNet=0;
+  tbody.innerHTML=staff.map((s,i)=>{
+    const p=calcPay(s,year,month);totalNet+=p.net;
+    return `<tr>
+      <td style="color:var(--muted);font-weight:700">${String(i+1).padStart(2,'0')}</td>
+      <td><strong>${s.name}</strong></td><td style="color:var(--muted)">${s.role}</td>
+      <td style="font-size:.7rem">${ftm(s.start)}–${ftm(s.end)}</td>
+      <td class="amount">${fmt(p.sal)}</td><td>${p.days}</td>
+      <td style="color:var(--accent2)">${p.present}</td>
+      <td style="color:var(--accent3)">${p.totalHrs.toFixed(1)}h</td>
+      <td class="amount bonus">+${fmt(p.guaranteedHolPay)}</td>
+      <td class="amount bonus">${p.workedHolBonus>0?'+'+fmt(p.workedHolBonus):'—'}</td>
+      <td class="amount bonus">${p.otPay>0?'+'+fmt(p.otPay):'—'}</td>
+      <td class="amount deduct">${p.lateD>0?'−'+fmt(p.lateD):'—'}</td>
+      <td class="amount deduct">${p.absent>0?'−'+fmt(p.abD):'—'}</td>
+      <td class="amount deduct">${p.lvPenalty>0?'−'+fmt(p.lvPenalty):'—'}</td>
+      <td class="amount deduct">${p.advDeduct>0?'−'+fmt(p.advDeduct):'—'}</td>
+      <td class="amount positive" style="font-size:.97rem">${fmt(p.net)}</td>
+    </tr>`;
+  }).join('');
+  tfoot.innerHTML=`<tr><td colspan="15" style="text-align:right;color:var(--muted)">Total — ${MONTHS[month]} ${year}</td><td class="amount positive" style="font-size:1.05rem">${fmt(totalNet)}</td></tr>`;
+}
+
+// ══ WHATSAPP SALARY SLIP ══
+function openWASlip(staffId,year,month){
+  const s=staff.find(x=>x.id===staffId);if(!s)return;
+  applyAdvanceDeductions(year,month);
+  const p=calcPay(s,year,month);
+  const lines=[
+    `*💼 SALARY SLIP*`,`*${MONTHS[month]} ${year}*`,`━━━━━━━━━━━━━━━━━━━━`,
+    `*Name:* ${s.name}`,`*Role:* ${s.role}`,`*Shift:* ${ftm(s.start)} – ${ftm(s.end)}`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `*Days in Month:* ${p.days}`,`*Days Present:* ${p.present}`,`*Holidays Taken:* ${p.holUsed}`,`*Absent Days:* ${p.absent}`,`*Total Hours:* ${p.totalHrs.toFixed(1)}h`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `*Base Salary:* ${fmt(p.sal)}`,
+    `*+ 4 Paid Holidays:* ${fmt(p.guaranteedHolPay)}`,
+    p.workedHolBonus>0?`*+ Worked on Holiday:* ${fmt(p.workedHolBonus)}`:'',
+    p.otPay>0?`*+ Overtime Pay:* ${fmt(p.otPay)}`:'',
+    p.lateD>0?`*− Late Deduction:* ${fmt(p.lateD)}`:'',
+    p.abD>0?`*− Absent Deduction:* ${fmt(p.abD)}`:'',
+    p.lvPenalty>0?`*− Leave Penalty:* ${fmt(p.lvPenalty)}`:'',
+    p.advDeduct>0?`*− Advance Deduction:* ${fmt(p.advDeduct)}`:'',
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `*✅ NET SALARY: ${fmt(p.net)}*`,
+    ``,`_Powered by Staff Manager — Desi Rich Kid_`
+  ].filter(l=>l!=='').join('\n');
+  waSlipText=lines;
+  document.getElementById('wa-slip-preview').textContent=lines;
+  _sfxModalOpen();
+  document.getElementById('wa-modal').classList.add('open');
+}
+function copySlip(){navigator.clipboard.writeText(waSlipText).then(()=>{_sfxSave();alert('Copied to clipboard!');});}
+function sendWA(){
+  _sfxSend();
+  const phone=staff.find(s=>s.id&&waSlipText.includes(s.name))?.phone||'';
+  const url=`https://wa.me/${phone.replace(/\D/g,'')}?text=${encodeURIComponent(waSlipText)}`;
+  window.open(url,'_blank');
+}
+
+// ══ DASHBOARD ══
+let dashCharts={};
+function destroyChart(id){if(dashCharts[id]){dashCharts[id].destroy();delete dashCharts[id];}}
+
+function renderDashboard(){
+  const month=parseInt(document.getElementById('dash-month').value),year=parseInt(document.getElementById('dash-year').value);
+  if(!staff.length){['dash-top-bar','dash-top-performer','perf-bars','month-comparison','report-cards'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=`<div class="empty-state"><span class="empty-icon">📊</span><div class="empty-title">Add staff to see analytics</div></div>`;});return;}
+
+  const payrolls=staff.map(s=>({s,p:calcPay(s,year,month)}));
+  const totalNet=payrolls.reduce((a,{p})=>a+p.net,0);
+  const avgAtt=Math.round(payrolls.reduce((a,{p})=>a+p.attPct,0)/staff.length);
+  const topPerformer=payrolls.reduce((best,cur)=>cur.p.attPct>best.p.attPct?cur:best,payrolls[0]);
+  const topEarner=payrolls.reduce((best,cur)=>cur.p.net>best.p.net?cur:best,payrolls[0]);
+
+  // Stats bar
+  document.getElementById('dash-top-bar').innerHTML=`
+    <div class="stat-card"><div class="stat-value">${staff.length}</div><div class="stat-label">Total Staff</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:1.25rem">${fmt(totalNet)}</div><div class="stat-label">Total Payroll</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:${avgAtt>=80?'var(--accent2)':'var(--warn)'}">${avgAtt}%</div><div class="stat-label">Avg Attendance</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--accent2)">${fmt(topEarner.p.net)}</div><div class="stat-label">Highest Net</div></div>`;
+
+  // Top performer
+  document.getElementById('dash-top-performer').innerHTML=`
+    <div class="top-card">
+      <div class="top-avatar">${init(topPerformer.s.name)}</div>
+      <div>
+        <div class="top-label"><span class="crown">👑</span>Top Performer — ${MONTHS[month]}</div>
+        <div class="top-name">${topPerformer.s.name}</div>
+        <div class="top-detail">${topPerformer.s.role} · ${topPerformer.p.attPct}% attendance · ${topPerformer.p.totalHrs.toFixed(0)}h worked · ${fmt(topPerformer.p.net)} net</div>
+      </div>
+    </div>`;
+
+  // Attendance chart
+  destroyChart('att');
+  const attCtx=document.getElementById('chart-attendance').getContext('2d');
+  dashCharts['att']=new Chart(attCtx,{type:'bar',data:{labels:staff.map(s=>s.name.split(' ')[0]),datasets:[{label:'Attendance %',data:payrolls.map(({p})=>p.attPct),backgroundColor:payrolls.map(({p})=>p.attPct>=80?'rgba(34,197,94,0.7)':p.attPct>=60?'rgba(251,191,36,0.7)':'rgba(248,113,113,0.7)'),borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{color:'#5a8a66',font:{family:'League Spartan'}},grid:{color:'rgba(255,255,255,0.04)'}},x:{ticks:{color:'#5a8a66',font:{family:'League Spartan'}},grid:{display:false}}}}});
+
+  // Salary pie
+  destroyChart('sal');
+  const salCtx=document.getElementById('chart-salary').getContext('2d');
+  const colors=['#22c55e','#4ade80','#86efac','#60a5fa','#a78bfa','#f87171','#fbbf24','#34d399'];
+  dashCharts['sal']=new Chart(salCtx,{type:'doughnut',data:{labels:staff.map(s=>s.name.split(' ')[0]),datasets:[{data:payrolls.map(({p})=>p.net),backgroundColor:colors,borderColor:'#071209',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#5a8a66',font:{family:'League Spartan',size:11},boxWidth:12,padding:8}}}}});
+
+  // Perf bars
+  const sorted=[...payrolls].sort((a,b)=>b.p.attPct-a.p.attPct);
+  document.getElementById('perf-bars').innerHTML=sorted.map(({s,p})=>`
+    <div class="perf-row">
+      <div class="perf-name">${s.name.split(' ')[0]}</div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill" style="width:${p.attPct}%;background:${p.attPct>=80?'var(--accent)':p.attPct>=60?'var(--warn)':'var(--danger)'}"></div></div>
+      <div class="perf-val">${p.attPct}%</div>
+      <button class="btn btn-ghost btn-sm" style="padding:3px 8px;font-size:.6rem" onclick="openWASlip('${s.id}',${year},${month})">📱 Slip</button>
+    </div>`).join('');
+
+  // Monthly comparison
+  const prevMonth=month===0?11:month-1,prevYear=month===0?year-1:year;
+  const prevPayrolls=staff.map(s=>({s,p:calcPay(s,prevYear,prevMonth)}));
+  document.getElementById('month-comparison').innerHTML=`
+    <div style="display:flex;justify-content:space-between;font-size:.66rem;color:var(--muted);font-weight:700;text-transform:uppercase;margin-bottom:8px;letter-spacing:.06em;">
+      <span>Employee</span><span>${MONTHS[prevMonth].slice(0,3)} vs ${MONTHS[month].slice(0,3)}</span>
+    </div>
+    ${staff.map((s,i)=>{
+      const curr=payrolls[i].p.net,prev=prevPayrolls[i].p.net,diff=curr-prev,pct=prev>0?Math.round((diff/prev)*100):0;
+      return `<div class="comp-row">
+        <div class="comp-name">${s.name.split(' ')[0]}</div>
+        <div class="comp-vals">
+          <span class="comp-prev">${fmt(prev)}</span>
+          <span style="color:var(--muted);font-size:.7rem">→</span>
+          <span class="comp-curr">${fmt(curr)}</span>
+          <span class="comp-diff ${diff>0?'diff-up':diff<0?'diff-down':'diff-same'}">${diff>0?'+':''}${pct}%</span>
+        </div>
+      </div>`;}).join('')}`;
+
+  // 6-month salary trend
+  destroyChart('trend');
+  const trendLabels=[],trendData=[];
+  for(let i=5;i>=0;i--){let m=month-i,y=year;while(m<0){m+=12;y--;}trendLabels.push(MONTHS[m].slice(0,3)+' '+String(y).slice(2));trendData.push(staff.reduce((tot,s)=>tot+calcPay(s,y,m).net,0));}
+  const trendCtx=document.getElementById('chart-trend').getContext('2d');
+  const grad=trendCtx.createLinearGradient(0,0,0,260);grad.addColorStop(0,'rgba(34,197,94,0.35)');grad.addColorStop(1,'rgba(34,197,94,0)');
+  dashCharts['trend']=new Chart(trendCtx,{type:'line',data:{labels:trendLabels,datasets:[{label:'Total Payroll',data:trendData,borderColor:'#22c55e',backgroundColor:grad,borderWidth:2.5,pointBackgroundColor:'#22c55e',pointRadius:4,fill:true,tension:.35}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{color:'#5a8a66',callback:v=>'₹'+Math.round(v/1000)+'k',font:{family:'League Spartan'}},grid:{color:'rgba(255,255,255,0.04)'}},x:{ticks:{color:'#5a8a66',font:{family:'League Spartan'}},grid:{display:false}}}}});
+
+  // Report cards
+  renderReportCards(payrolls,month,year);
+}
+
+function renderReportCards(payrolls,month,year){
+  document.getElementById('report-cards').innerHTML=payrolls.map(({s,p})=>{
+    const score=Math.min(100,Math.round(p.attPct*0.6+(p.otPay>0?20:0)+(p.lateD===0?20:p.lateD<500?10:0)));
+    const grade=score>=90?'A+':score>=80?'A':score>=70?'B':score>=60?'C':'D';
+    const gradeCol=score>=80?'var(--accent2)':score>=60?'var(--warn)':'var(--danger)';
+    return `<div class="dash-card">
+      <div class="report-header">
+        <div class="report-avatar">${init(s.name)}</div>
+        <div style="flex:1;margin-left:14px">
+          <div style="font-size:1rem;font-weight:800">${s.name}</div>
+          <div style="font-size:.7rem;color:var(--muted);text-transform:uppercase;font-weight:600">${s.role}</div>
+          <div style="margin-top:6px"><span class="tag tag-active">${MONTHS[month]}</span></div>
+        </div>
+        <div style="text-align:center;background:var(--surface2);border:2px solid ${gradeCol};border-radius:12px;padding:10px 16px;">
+          <div style="font-size:1.6rem;font-weight:900;color:${gradeCol};line-height:1">${grade}</div>
+          <div style="font-size:.58rem;color:var(--muted);font-weight:700;text-transform:uppercase">${score}/100</div>
+        </div>
+      </div>
+      <div class="report-grid">
+        <div class="report-item"><div class="report-item-label">Attendance</div><div class="report-item-value" style="color:var(--accent2)">${p.attPct}%</div></div>
+        <div class="report-item"><div class="report-item-label">Days Present</div><div class="report-item-value">${p.present}</div></div>
+        <div class="report-item"><div class="report-item-label">Total Hours</div><div class="report-item-value">${p.totalHrs.toFixed(1)}h</div></div>
+        <div class="report-item"><div class="report-item-label">Absent Days</div><div class="report-item-value" style="color:${p.absent>0?'var(--danger)':'var(--accent2)'}">${p.absent}</div></div>
+        <div class="report-item"><div class="report-item-label">Net Salary</div><div class="report-item-value" style="color:var(--accent2)">${fmt(p.net)}</div></div>
+        <div class="report-item"><div class="report-item-label">OT Earned</div><div class="report-item-value" style="color:var(--warn)">${p.otPay>0?'+'+fmt(p.otPay):'—'}</div></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button class="btn btn-ghost btn-sm" style="flex:1;justify-content:center" onclick="openWASlip('${s.id}',${year},${month})">📱 Send Slip</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══ EXPORT ══
+function exportData(){_sfxSave();const blob=new Blob([JSON.stringify({staff,attendance:att,loans},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='staff_backup.json';a.click();}
+function exportPayrollCSV(){const month=parseInt(document.getElementById('payroll-month').value),year=parseInt(document.getElementById('payroll-year').value);const rows=[['Name','Role','Base','Days','Present','Hrs','+4Hol','OT','LateDeduct','AbsentDeduct','LeavePenalty','AdvDeduct','Net']];staff.forEach(s=>{const p=calcPay(s,year,month);rows.push([s.name,s.role,p.sal,p.days,p.present,p.totalHrs.toFixed(1),p.guaranteedHolPay.toFixed(0),p.otPay.toFixed(0),p.lateD.toFixed(0),p.abD.toFixed(0),p.lvPenalty.toFixed(0),p.advDeduct.toFixed(0),p.net.toFixed(0)]);});const blob=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`payroll_${MONTHS[month]}_${year}.csv`;a.click();}
+function printPayroll(){window.print();}
+function printReport(){window.print();}
+
+// ══ CLOSE MODALS ON OVERLAY CLICK ══
+['add-modal','timing-modal','advance-modal','wa-modal','report-modal'].forEach(id=>{document.getElementById(id).addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal(id);});});
+
+populateSelects();
+renderGallery();
+</script>
+</body>
+</html>
